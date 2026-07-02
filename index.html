@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yoklama Sistemi</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f7f6;
+            color: #333;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .student-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .student-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+
+        /* Renkli radyo buton efektleri */
+        .radio-label input[value="Var"]:checked + span { color: #2ecc71; font-weight: bold; }
+        .radio-label input[value="Yok"]:checked + span { color: #e74c3c; font-weight: bold; }
+        .radio-label input[value="İzinli"]:checked + span { color: #f39c12; font-weight: bold; }
+
+        /* Sağ alttaki Yoklamayı Gir Butonu */
+        .submit-container {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .btn-submit {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-submit:hover {
+            background-color: #27ae60;
+        }
+
+        /* Geçmiş Yoklamalar Bölümü */
+        .history-container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .history-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            border-left: 4px solid #3498db;
+        }
+
+        .history-date {
+            font-weight: bold;
+            color: #34495e;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .history-details {
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .clear-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            float: right;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Günlük Yoklama</h2>
+        <form id="yoklamaForm">
+            <div id="ogrenciListesi"></div>
+            
+            <div class="submit-container">
+                <button type="button" class="btn-submit" onclick="yoklamayiKaydet()">Yoklamayı Gir</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="history-container">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>Geçmiş Yoklamalar</h2>
+            <button class="clear-btn" onclick="gecmisiTemizle()">Geçmişi Temizle</button>
+        </div>
+        <div id="gecmisListesi">
+            </div>
+    </div>
+
+    <script>
+        // İsim listesi
+        const ogrenciler = ["Yunus", "Semih", "Hamza", "Arda", "Taha", "Egemen", "Haydar", "Hüseyin"];
+
+        // Sayfa yüklendiğinde çalışacak fonksiyonlar
+        document.addEventListener("DOMContentLoaded", () => {
+            listeyiOlustur();
+            gecmisiYukle();
+        });
+
+        // Öğrenci listesini HTML'e döken fonksiyon
+        function listeyiOlustur() {
+            const listeDiv = document.getElementById("ogrenciListesi");
+            listeDiv.innerHTML = "";
+
+            ogrenciler.forEach((isim, index) => {
+                listeDiv.innerHTML += `
+                    <div class="student-row">
+                        <div class="student-name">${index + 1}- ${isim}</div>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="${isim}" value="Var" required>
+                                <span>Var</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="${isim}" value="Yok">
+                                <span>Yok</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="${isim}" value="İzinli">
+                                <span>İzinli</span>
+                            </label>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Yoklamayı Kaydetme Fonksiyonu
+        function yoklamayiKaydet() {
+            let tumuSecildi = true;
+            let anlikYoklama = {};
+
+            // Her öğrenci için seçim yapılmış mı kontrol et
+            ogrenciler.forEach(isim => {
+                const secilen = document.querySelector(`input[name="${isim}"]:checked`);
+                if (!secilen) {
+                    tumuSecildi = false;
+                } else {
+                    anlikYoklama[isim] = secilen.value;
+                }
+            });
+
+            if (!tumuSecildi) {
+                alert("Lütfen tüm isimler için bir durum seçin!");
+                return;
+            }
+
+            // Tarih bilgisi oluştur (GG.AA.YYYY TS:DK)
+            const simdikiZaman = new Date();
+            const tarihTarih = simdikiZaman.toLocaleDateString('tr-TR');
+            const tarihSaat = simdikiZaman.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            const tamTarih = `${tarihTarih} - ${tarihSaat}`;
+
+            // Mevcut geçmişi al veya boş dizi oluştur
+            let yoklamaGecmisi = JSON.parse(localStorage.getItem("yoklamaGecmisi")) || [];
+
+            // Yeni yoklamayı geçmişin en başına ekle
+            yoklamaGecmisi.unshift({
+                tarih: tamTarih,
+                veriler: anlikYoklama
+            });
+
+            // LocalStorage'a kaydet
+            localStorage.setItem("yoklamaGecmisi", JSON.stringify(yoklamaGecmisi));
+
+            // Formu sıfırla ve geçmişi yeniden yükle
+            document.getElementById("yoklamaForm").reset();
+            gecmisiYukle();
+            alert("Yoklama başarıyla kaydedildi!");
+        }
+
+        // Geçmiş Yoklamaları Ekrana Getiren Fonksiyon
+        function gecmisiYukle() {
+            const gecmisDiv = document.getElementById("gecmisListesi");
+            let yoklamaGecmisi = JSON.parse(localStorage.getItem("yoklamaGecmisi")) || [];
+
+            if (yoklamaGecmisi.length === 0) {
+                gecmisDiv.innerHTML = "<p style='color:#7f8c8d; margin-top:10px;'>Henüz kaydedilmiş bir yoklama yok.</p>";
+                return;
+            }
+
+            gecmisDiv.innerHTML = "";
+
+            yoklamaGecmisi.forEach(kayit => {
+                let detayHtml = "";
+                for (const [isim, durum] of Object.entries(kayit.veriler)) {
+                    let renk = durum === "Var" ? "#2ecc71" : (durum === "Yok" ? "#e74c3c" : "#f39c12");
+                    detayHtml += `<span style="margin-right: 12px; display: inline-block;"><b>${isim}:</b> <span style="color:${renk}">${durum}</span></span>`;
+                }
+
+                gecmisDiv.innerHTML += `
+                    <div class="history-item">
+                        <div class="history-date">${kayit.tarih}</div>
+                        <div class="history-details">${detayHtml}</div>
+                    </div>
+                `;
+            });
+        }
+
+        // Tüm geçmişi temizleme fonksiyonu
+        function gecmisiTemizle() {
+            if (confirm("Tüm yoklama geçmişini silmek istediğinize emin misiniz?")) {
+                localStorage.removeItem("yoklamaGecmisi");
+                gecmisiYukle();
+            }
+        }
+    </script>
+</body>
+</html>
